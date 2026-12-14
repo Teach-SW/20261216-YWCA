@@ -1,0 +1,796 @@
+<!doctype html>
+<html lang="zh-Hant-TW">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>用 AI 把可能變更多</title>
+<style>
+  :root{
+    --navy:#2b3a47;
+    --teal:#5b9e99;
+    --teal-dark:#3f7f7a;
+    --teal-soft:#e8f2f1;
+    --text:#333;
+    --sub:#6b6b6b;
+    --line:#e3e3e3;
+    --bg:#ffffff;
+    --arc:#f1f1f1;
+    --mark:#fff2c6;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  html{-webkit-text-size-adjust:100%}
+  body{
+    font-family:-apple-system,BlinkMacSystemFont,"PingFang TC","Noto Sans TC","Microsoft JhengHei",sans-serif;
+    color:var(--text);background:var(--bg);line-height:1.6;
+  }
+  .page{display:none;min-height:100vh;max-width:720px;margin:0 auto;position:relative;overflow-x:clip}
+  .page.active{display:block}
+
+  /* 頂部標題列 */
+  .topbar{
+    background:var(--navy);color:#fff;text-align:center;
+    font-weight:700;font-size:clamp(22px,6vw,30px);letter-spacing:.12em;
+    padding:14px 56px;position:sticky;top:0;z-index:5;
+  }
+  .home-bar{
+    display:flex;align-items:center;justify-content:center;gap:10px;
+    font-size:clamp(18px,5.4vw,28px);letter-spacing:.06em;padding:14px 16px;
+  }
+  .home-bar .logo{height:clamp(28px,7.6vw,40px);width:auto;flex:0 0 auto}
+  /* 玻璃質感回首頁鈕 */
+  .back{
+    position:absolute;left:10px;top:50%;transform:translateY(-50%);
+    color:#fff;text-decoration:none;font-size:14px;letter-spacing:.02em;font-weight:600;
+    padding:5px 14px;border-radius:8px;
+    background:linear-gradient(180deg,rgba(255,255,255,.28),rgba(255,255,255,.08));
+    border:1px solid rgba(255,255,255,.38);
+    box-shadow:inset 0 1px 0 rgba(255,255,255,.45),0 2px 8px rgba(0,0,0,.18);
+    -webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);
+  }
+  .back:active{background:rgba(255,255,255,.32)}
+
+  /* 課程大綱 */
+  .outline{padding:28px 20px 8px;position:relative;z-index:2}
+  .part{display:flex;gap:10px;align-items:center;margin-bottom:18px}
+  .part h2{margin:0}
+  .num{
+    flex:0 0 auto;width:32px;height:32px;border-radius:8px;
+    background:var(--teal);color:#fff;font-weight:700;font-size:14px;
+    display:flex;align-items:center;justify-content:center;
+  }
+  .part h2{font-size:clamp(13px,3.6vw,18px);line-height:1.45;color:#222;margin:0}
+  .part ul{list-style:none}
+  .part li{color:var(--sub);font-size:clamp(15px,4.2vw,17px);padding-left:20px;position:relative;margin:3px 0}
+  .part li::before{content:"";position:absolute;left:4px;top:.62em;width:7px;height:7px;border-radius:50%;background:#9a9a9a}
+
+  /* 實作入口 */
+  .labs{padding:0 20px;position:relative;z-index:2}
+  .labs h3{font-size:16px;color:var(--teal-dark);margin-bottom:10px;letter-spacing:.05em}
+  .lab-btn{
+    display:flex;align-items:center;justify-content:space-between;gap:12px;
+    background:var(--teal-soft);border:1px solid #cfe3e1;border-radius:14px;
+    padding:14px 16px;color:var(--navy);text-decoration:none;font-weight:700;font-size:17px;
+    margin-bottom:10px;
+  }
+  .lab-btn small{display:block;font-weight:400;color:var(--sub);font-size:13px}
+  .lab-btn .arrow{font-size:22px;color:var(--teal-dark)}
+
+  /* 右下角插畫 */
+  /* 首頁置頂區：標題列＋講師框一起固定在上方 */
+  .sticky-head{position:sticky;top:0;z-index:10;background:transparent;pointer-events:none}
+  .sticky-head > *{pointer-events:auto}
+  .sticky-head .lecturer{box-shadow:0 2px 6px rgba(0,0,0,.15)}
+  .sticky-head .topbar{position:static}
+  /* 講師框：緊貼標題列下方、一行、字級同 Part 標題 */
+  .lecturer{
+    display:inline-block;margin:8px 0 0 16px;white-space:nowrap;
+    background:var(--mark);border:1.5px solid #e0b84a;border-radius:8px;
+    padding:3px 8px;
+    font-size:clamp(13px,3.6vw,18px);line-height:1.45;color:#5a4a1a;overflow-wrap:anywhere;
+    text-decoration:none;
+  }
+  .hero{display:grid;grid-template-columns:minmax(0,1fr) 50%;align-items:center;gap:4px;padding:20px 0 20px 16px;overflow:hidden}
+  .hero .outline{padding:0}
+  .hero .part:last-child{margin-bottom:0}
+  .art{position:relative;align-self:stretch;display:flex;align-items:center;justify-content:center}
+  .art::before{
+    content:"";position:absolute;right:0;top:50%;transform:translate(50%,-50%);
+    width:118%;aspect-ratio:1;border-radius:50%;background:var(--arc);
+  }
+  .art img{position:relative;width:92%;height:auto;max-height:420px;object-fit:contain;margin-right:8%}
+
+  /* 實作頁 */
+  .lab{padding:22px 20px 40px}
+  .tag{display:inline-block;background:var(--teal);color:#fff;border-radius:999px;font-size:13px;padding:2px 12px;margin-bottom:8px}
+  .lab h2{font-size:clamp(20px,5.6vw,26px);color:#222;line-height:1.4;margin-bottom:14px}
+  .steps{counter-reset:s;list-style:none;margin-bottom:18px}
+  .steps li{counter-increment:s;position:relative;padding-left:34px;margin:10px 0;font-size:16px}
+  .steps li::before{
+    content:counter(s);position:absolute;left:0;top:1px;width:24px;height:24px;border-radius:50%;
+    background:var(--navy);color:#fff;font-size:13px;display:flex;align-items:center;justify-content:center;
+  }
+  .ph{background:var(--mark);border-radius:4px;padding:0 3px;font-weight:700}
+  .prompt-box{border:1.5px solid var(--teal);border-radius:14px;overflow:hidden}
+  .prompt-head{
+    display:flex;justify-content:space-between;align-items:center;
+    background:var(--teal-soft);padding:8px 12px;font-size:14px;color:var(--teal-dark);font-weight:700;
+  }
+  .copy{
+    border:0;background:var(--teal);color:#fff;font-size:15px;font-weight:700;
+    padding:8px 16px;border-radius:999px;cursor:pointer;font-family:inherit;
+  }
+  .copy.done{background:var(--navy)}
+  .prompt{padding:14px 16px;font-size:16px;line-height:1.75;white-space:pre-wrap;word-break:break-word}
+  .note{margin-top:14px;font-size:14px;color:var(--sub)}
+  .warn{margin-top:12px;font-size:14px;color:#b4442f;font-weight:700}
+  /* 指令中可填寫的格子（16px 以上避免 iPhone 自動放大） */
+  .fill{
+    font:inherit;font-size:16px;font-weight:700;color:#222;
+    background:var(--mark);border:0;border-bottom:2px solid #e0b84a;border-radius:4px;
+    padding:1px 4px;width:7.5em;max-width:100%;vertical-align:baseline;
+  }
+  /* 可跟著文字一起換行的填寫格 */
+  span.fill.wrap{width:auto;display:inline;padding:1px 4px;-webkit-box-decoration-break:clone;box-decoration-break:clone;outline-offset:0}
+  span.fill.wrap:empty::before{content:attr(data-ph);color:#a08a4a;font-weight:500}
+  .fill::placeholder{color:#a08a4a;font-weight:500}
+  .fill:focus{outline:2px solid var(--teal);outline-offset:1px}
+  .fill.empty{border-bottom-color:#b4442f;background:#fde3dc}
+  /* 實作三：帶入的指令一（可再修改） */
+  .fill-area{
+    display:block;width:100%;margin:4px 0;font:inherit;font-size:16px;line-height:1.7;color:#222;
+    background:var(--mark);border:0;border-left:4px solid #e0b84a;border-radius:6px;
+    padding:8px 10px;resize:none;overflow:hidden;
+  }
+  .fill-area:focus{outline:2px solid var(--teal);outline-offset:1px}
+  .need{
+    background:#fdf0ec;border:1.5px solid #e6b5a8;border-radius:12px;padding:14px 16px;
+    color:#7a3a2a;font-size:15px;margin-bottom:12px;
+  }
+  .need a{color:var(--teal-dark);font-weight:700}
+  .clear{
+    margin-top:22px;background:none;border:1px solid #c9c9c9;color:var(--sub);
+    font:inherit;font-size:14px;padding:6px 14px;border-radius:8px;cursor:pointer;
+  }
+  .saved{font-size:13px;color:var(--sub);margin-top:8px}
+
+  /* 實作三：上傳區 */
+  .jump{color:var(--teal-dark);font-weight:700}
+  .upload{scroll-margin-top:70px;margin-top:28px;border-top:2px dashed var(--line);padding-top:20px}
+  .upload h3{font-size:19px;color:#222;margin-bottom:6px}
+  .upload label{display:block;font-weight:700;font-size:15px;margin:14px 0 6px;color:var(--navy)}
+  .upload label small{font-weight:400;color:var(--sub)}
+  .up-input,.up-area{
+    width:100%;font:inherit;font-size:16px;color:#222;border:1.5px solid #cfd8d7;border-radius:10px;
+    padding:10px 12px;background:#fff;
+  }
+  .up-area{min-height:140px;line-height:1.6;resize:vertical}
+  .up-input:focus,.up-area:focus{outline:2px solid var(--teal);outline-offset:0;border-color:var(--teal)}
+  .up-input.empty,.up-area.empty{border-color:#b4442f;background:#fdf0ec}
+  .first-preview{
+    white-space:pre-wrap;font-size:14px;line-height:1.6;color:#555;background:#f5f5f5;
+    border-radius:10px;padding:10px 12px;
+  }
+  .safety{
+    margin-top:14px;font-size:14px;color:#7a3a2a;background:#fdf0ec;border-radius:10px;padding:10px 12px;
+  }
+  .send{
+    margin-top:16px;width:100%;border:0;background:var(--navy);color:#fff;font:inherit;font-size:17px;font-weight:700;
+    padding:13px;border-radius:12px;cursor:pointer;
+  }
+  .send:disabled{opacity:.6}
+  .sent{margin-top:12px;font-size:15px;color:var(--teal-dark);font-weight:700}
+  .sent a{color:var(--teal-dark)}
+
+  /* 成果牆：投影時可以比較寬 */
+  #wall{max-width:1200px}
+  .wall-tools{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:6px 0 16px;flex-wrap:wrap}
+  .wall-tools span{font-size:13px;color:var(--sub)}
+  .refresh{border:1px solid var(--teal);background:#fff;color:var(--teal-dark);font:inherit;font-size:14px;font-weight:700;padding:6px 14px;border-radius:8px;cursor:pointer}
+  .cards{max-width:760px;margin:0 auto}
+  .wall-nav{display:flex;align-items:center;gap:12px;max-width:760px;margin:0 auto 12px}
+  .nav-btn{
+    flex:0 0 auto;width:34px;height:34px;border-radius:50%;border:0;background:var(--teal);color:#fff;
+    font-size:20px;line-height:1;cursor:pointer;display:flex;align-items:center;justify-content:center;padding-bottom:2px;
+  }
+  .nav-btn:disabled{background:#d5dedd;cursor:default}
+  .nav-mid{flex:1;text-align:center;min-width:0}
+  .nav-name{font-size:clamp(18px,5vw,24px);font-weight:700;color:var(--navy);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .nav-count{font-size:13px;color:var(--sub)}
+  .card{border:1.5px solid #d7e6e4;border-radius:14px;padding:14px 16px;background:#fff}
+  .card-head{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:8px}
+  .card-name{font-weight:700;font-size:17px;color:var(--navy)}
+  .card-time{font-size:12px;color:var(--sub)}
+  .card-label{display:inline-block;font-size:12px;font-weight:700;border-radius:6px;padding:1px 8px;margin:6px 0 4px}
+  .card-label.before{background:#d9a43c;color:#fff}
+  .card-sep{border:0;border-top:1.5px solid var(--line);margin:18px 0 12px}
+  .card-label.after{background:var(--teal);color:#fff}
+  .card-text{white-space:pre-wrap;word-break:break-word;font-size:15px;line-height:1.6}
+  .card-text.before{color:#444}
+  .wall-msg{color:var(--sub);font-size:15px;padding:20px 0}
+
+  /* 按鍵按下去的感覺：像鍵盤按鍵被壓下去
+     平常維持原本外觀（不另外加陰影）；
+     按下去時整顆往下沉、內側出現陰影，放開後彈回 */
+  .lab-btn,.copy,.clear,.send,.refresh,.nav-btn,.back,.lecturer{
+    -webkit-tap-highlight-color:transparent;
+    transition:transform .06s ease-out,box-shadow .06s ease-out;
+    -webkit-user-select:none;user-select:none;
+  }
+  .lab-btn:active,.lab-btn.is-pressed{transform:translateY(3px);box-shadow:inset 0 3px 6px rgba(0,0,0,.16)}
+  .copy:active,.copy.is-pressed{transform:translateY(3px);box-shadow:inset 0 3px 5px rgba(0,0,0,.28)}
+  .send:not(:disabled):active,.send.is-pressed:not(:disabled){transform:translateY(3px);box-shadow:inset 0 3px 6px rgba(0,0,0,.4)}
+  .clear:active,.clear.is-pressed{transform:translateY(2px);box-shadow:inset 0 2px 4px rgba(0,0,0,.14)}
+  .refresh:active,.refresh.is-pressed{transform:translateY(2px);box-shadow:inset 0 2px 4px rgba(0,0,0,.14)}
+  .nav-btn:not(:disabled):active,.nav-btn.is-pressed:not(:disabled){transform:translateY(3px);box-shadow:inset 0 3px 5px rgba(0,0,0,.28)}
+  .sticky-head .lecturer:active,.sticky-head .lecturer.is-pressed{transform:translateY(3px);box-shadow:inset 0 2px 5px rgba(0,0,0,.2)}
+  .back:active,.back.is-pressed{transform:translateY(calc(-50% + 2px));box-shadow:inset 0 2px 5px rgba(0,0,0,.3)}
+
+  .jump:active{filter:brightness(.8)}
+
+  /* 實作四：職場選單＋情境卡片 */
+  .fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin:4px 0 18px}
+  .field-btn{
+    font:inherit;font-size:15px;font-weight:700;color:var(--navy);background:#fff;
+    border:1.5px solid #cfe3e1;border-radius:10px;padding:10px 6px;cursor:pointer;
+    -webkit-tap-highlight-color:transparent;transition:transform .06s ease-out,box-shadow .06s ease-out;
+  }
+  .field-btn.on{background:var(--teal);border-color:var(--teal);color:#fff}
+  .field-btn:active,.field-btn.is-pressed{transform:translateY(3px);box-shadow:inset 0 3px 5px rgba(0,0,0,.2)}
+  .scenes-title{font-size:16px;font-weight:700;color:var(--teal-dark);margin-bottom:8px}
+  .scene{border:1.5px solid #d7e6e4;border-radius:14px;margin-bottom:10px;background:#fff;overflow:hidden}
+  .scene summary{
+    list-style:none;cursor:pointer;padding:13px 14px;display:flex;align-items:center;gap:10px;
+    font-size:16px;font-weight:700;color:var(--navy);-webkit-tap-highlight-color:transparent;
+  }
+  .scene summary::-webkit-details-marker{display:none}
+  .scene summary .no{flex:0 0 auto;font-size:12px;font-weight:700;color:var(--navy);background:#d5dedd;border-radius:6px;padding:1px 7px}
+  .scene summary .tt{flex:1;min-width:0}
+  .scene summary .chev{flex:0 0 auto;color:var(--teal-dark);font-size:20px;transition:transform .15s}
+  .scene[open] summary .chev{transform:rotate(90deg)}
+  .scene summary:active{background:var(--teal-soft)}
+  .scene .prompt-box{border:0;border-top:1.5px solid #d7e6e4;border-radius:0}
+  .prompt .red{color:#c0392b}
+
+  /* 首頁：成果牆入口用淺鵝黃底，和實作區隔 */
+  .lab-btn.wall-btn{background:#fff7dc;border-color:#efdc9e}
+  .lab-btn.wall-btn .arrow{color:#b8902a}
+  /* 實作頁：實作編號與名稱放同一行 */
+  .lab-title{display:flex;align-items:center;flex-wrap:wrap;gap:6px 10px;margin-bottom:14px}
+  .lab-title .tag{margin:0;flex:0 0 auto}
+  .lab-title h2{margin:0}
+</style>
+</head>
+<body>
+
+<!-- 首頁：課程大綱 -->
+<section class="page" id="home">
+  <div class="sticky-head">
+  <div class="topbar home-bar">
+    <img class="logo" src="ywca-logo.png" alt="YWCA">
+    <span>用 AI 把可能變更多</span>
+  </div>
+
+  <a class="lecturer" href="https://teach-sw.github.io/" target="_blank" rel="noopener">講師：蘇思文（polouodom@gmail.com）</a>
+  </div>
+
+  <div class="hero">
+  <div class="outline">
+    <div class="part">
+      <div class="num">1</div>
+      <h2>與生成式 AI 對話</h2>
+    </div>
+    <div class="part">
+      <div class="num">2</div>
+      <h2>有效率解決問題<br>從「問對問題」開始</h2>
+    </div>
+    <div class="part">
+      <div class="num">3</div>
+      <h2>持續學習</h2>
+    </div>
+  </div>
+  <div class="art" aria-hidden="true">
+    <img src="illustration.svg" alt="">
+  </div>
+  </div>
+
+  <div class="labs">
+    <h3>課堂實作</h3>
+    <a class="lab-btn" href="#lab1">
+      <span>實作一｜職場多模態應用發想</span>
+      <span class="arrow">›</span>
+    </a>
+    <a class="lab-btn" href="#lab2">
+      <span>實作二｜結構化指令技巧</span>
+      <span class="arrow">›</span>
+    </a>
+    <a class="lab-btn" href="#lab3">
+      <span>實作三｜隱性知識</span>
+      <span class="arrow">›</span>
+    </a>
+    <a class="lab-btn wall-btn" href="#wall">
+      <span>實作三｜實作成果牆</span>
+      <span class="arrow">›</span>
+    </a>
+    <a class="lab-btn" href="#lab4">
+      <span>實作四｜數據思維</span>
+      <span class="arrow">›</span>
+    </a>
+  </div>
+
+</section>
+
+<!-- 實作一 -->
+<section class="page" id="lab1">
+  <div class="topbar"><a class="back" href="#home">‹ 首頁</a>實作時間</div>
+  <div class="lab">
+    <div class="lab-title"><span class="tag">實作一</span><h2>職場多模態應用發想</h2></div>
+
+    <ol class="steps">
+      <li>在下方黃色格子填上你的<b>工作領域</b>和<b>職稱</b></li>
+      <li>按「複製」把指令複製起來</li>
+      <li>打開 ChatGPT，貼到對話框</li>
+      <li>送出，看看 AI 幫你想了哪些點子</li>
+    </ol>
+
+    <div class="prompt-box">
+      <div class="prompt-head">
+        <span>指令</span>
+        <button class="copy" data-target="p1" data-warn="warn1">複製</button>
+      </div>
+      <div class="prompt" id="p1">幫我構思 20 個
+以「<input class="fill" placeholder="我的工作領域" aria-label="我的工作領域">」「<input class="fill" placeholder="我的職稱" aria-label="我的職稱">」的工作情境中，可以應用「AI 多模態變化」技巧的範例
+
+用表格整理
+欄位要有：
+工作情境簡述
+工作情境詳述
+多模態應用
+AI 指令範例</div>
+    </div>
+
+    <p class="warn" id="warn1" hidden>請先填上工作領域和職稱，再按複製</p>
+    <p class="note">範例：以「醫療器材業務」「業務專員」的工作情境中……</p>
+  </div>
+</section>
+
+<!-- 實作二 -->
+<section class="page" id="lab2">
+  <div class="topbar"><a class="back" href="#home">‹ 首頁</a>實作時間</div>
+  <div class="lab">
+    <div class="lab-title"><span class="tag">實作二</span><h2>結構化指令技巧</h2></div>
+
+    <ol class="steps">
+      <li>填上<b>專家角色</b>、<b>要做的事</b>、<b>輸出方式</b></li>
+      <li>按下複製，將指令複製</li>
+      <li>在 ChatGPT <b>開一個新對話</b>，貼上並送出</li>
+    </ol>
+
+    <div class="prompt-box">
+      <div class="prompt-head">
+        <span>指令</span>
+        <button class="copy" data-target="p2" data-warn="warn2">複製</button>
+      </div>
+      <div class="prompt" id="p2">你是一位「<input class="fill save" data-key="role" placeholder="專家角色" aria-label="專家角色">」
+請幫我「<span class="fill save wrap" data-key="task" contenteditable="plaintext-only" role="textbox" data-ph="要做的事" aria-label="要做的事"></span>」
+請用「<input class="fill save" data-key="format" placeholder="輸出方式" aria-label="輸出方式">」呈現</div>
+    </div>
+
+    <p class="warn" id="warn2" hidden>請先把三個格子都填好，再按複製</p>
+    <p class="note">範例：<br>你是一位「資深人資主管」<br>請幫我「規劃新人到職第一週的訓練安排」<br>請用「表格」呈現</p>
+    <p class="saved"><b>你填的內容只存在這支手機上，實作三會自動帶入。</b></p>
+    <button class="clear" type="button">清除我填的內容</button>
+  </div>
+</section>
+
+<!-- 實作三 -->
+<section class="page" id="lab3">
+  <div class="topbar"><a class="back" href="#home">‹ 首頁</a>實作時間</div>
+  <div class="lab">
+    <div class="lab-title"><span class="tag">實作三</span><h2>隱性知識</h2></div>
+
+    <div class="need" id="need3" hidden>還沒有實作二的內容喔！請先到 <a href="#lab2">實作二</a> 填好三個格子，再回來這裡。</div>
+
+    <div id="body3">
+      <ol class="steps">
+        <li>黃色區塊是實作二的指令，可以再修改</li>
+        <li>按下複製，將指令複製</li>
+        <li>在 ChatGPT <b>再開一個新對話</b>，貼上並送出</li>
+        <li>AI 回覆後，按程式碼區塊右上角的複製鈕，就拿到優化後的指令</li>
+        <li>回到這裡，<a href="#upload" class="jump">往下滑到「上傳你的實作成果」</a>，貼上優化後的指令並上傳</li>
+      </ol>
+
+      <div class="prompt-box">
+        <div class="prompt-head">
+          <span>指令</span>
+          <button class="copy" data-target="p3" data-warn="warn3">複製</button>
+        </div>
+        <div class="prompt" id="p3">你是一個指令工程高手，幫我為以下工作情境設計最佳實踐指令範例：
+
+"""<textarea class="fill-area" id="lab3text" rows="3" aria-label="實作二的指令"></textarea>"""
+
+只輸出優化後的指令，並放在程式碼區塊中</div>
+      </div>
+
+      <p class="warn" id="warn3" hidden>黃色區塊是空的，請先填上實作二的指令</p>
+
+      <div class="upload" id="upload">
+        <h3>上傳你的實作成果</h3>
+        <p class="saved">把 AI 幫你優化後的指令貼上來，和大家分享！</p>
+
+        <label for="upName">暱稱 <small>（如何稱呼你）</small></label>
+        <input class="up-input" id="upName" maxlength="20" placeholder="例如：小美" autocomplete="off">
+
+        <label>第一個指令 <small>（會自動一起上傳）</small></label>
+        <div class="first-preview" id="upFirst"></div>
+
+        <label for="upThird">第三個指令 <small>（貼上 AI 優化後的指令）</small></label>
+        <textarea class="up-area" id="upThird" placeholder="在這裡長按，貼上"></textarea>
+
+        <p class="safety">⚠️ 上傳後大家都看得到，請不要放公司名稱、客戶或個人資料。</p>
+        <p class="warn" id="warnUp" hidden>請先填暱稱、貼上第三個指令，再按上傳</p>
+        <button class="send" id="upSend" type="button">上傳</button>
+        <p class="sent" id="upSent" hidden>已送出！幾秒後就會出現在 <a href="#wall">實作成果牆</a></p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 實作四 -->
+<section class="page" id="lab4">
+  <div class="topbar"><a class="back" href="#home">‹ 首頁</a>實作時間</div>
+  <div class="lab">
+    <div class="lab-title"><span class="tag">實作四</span><h2>數據思維</h2></div>
+
+    <ol class="steps">
+      <li>選一個跟你工作<b>最接近的職場</b></li>
+      <li>點開一個<b>情境</b>，看看指令</li>
+      <li>按下複製，在 ChatGPT <b>開一個新對話</b>，貼上並送出</li>
+    </ol>
+
+    <div class="fields" id="fields4" role="tablist" aria-label="選擇職場"></div>
+    <div class="scenes" id="scenes4"></div>
+  </div>
+</section>
+
+<!-- 成果牆 -->
+<section class="page" id="wall">
+  <div class="topbar"><a class="back" href="#home">‹ 首頁</a>實作成果牆</div>
+  <div class="lab">
+    <div class="lab-title"><span class="tag">實作三</span><h2>實作成果牆</h2></div>
+    <div class="wall-tools">
+      <span id="wallInfo">讀取中…</span>
+      <button class="refresh" id="wallRefresh" type="button">重新整理</button>
+    </div>
+    <div class="wall-nav" id="wallNav" hidden>
+      <button class="nav-btn" id="wallPrev" type="button" aria-label="上一個">‹</button>
+      <div class="nav-mid">
+        <div class="nav-name" id="wallName"></div>
+        <div class="nav-count" id="wallCount"></div>
+      </div>
+      <button class="nav-btn" id="wallNext" type="button" aria-label="下一個">›</button>
+    </div>
+    <div class="cards" id="cards"></div>
+  </div>
+</section>
+
+<script>
+  // 讓 iPhone 的 Safari 按下時也會顯示按下去的效果
+  document.addEventListener('touchstart', function(){}, {passive:true});
+  // 按下去的樣子至少停留一下，輕點也看得到按鍵沉下去
+  (function(){
+    var SEL = '.lab-btn,.copy,.clear,.send,.refresh,.nav-btn,.back,.lecturer,.field-btn';
+    document.addEventListener('pointerdown', function(e){
+      var b = e.target.closest && e.target.closest(SEL);
+      if (!b || b.disabled) return;
+      b.classList.add('is-pressed'); b._pressAt = Date.now();
+      function up(){
+        ['pointerup','pointercancel','pointerleave'].forEach(function(t){ b.removeEventListener(t, up); });
+        setTimeout(function(){ b.classList.remove('is-pressed'); }, Math.max(0, 140 - (Date.now() - b._pressAt)));
+      }
+      ['pointerup','pointercancel','pointerleave'].forEach(function(t){ b.addEventListener(t, up); });
+    });
+  })();
+  // ===== 上傳與成果牆設定 =====
+  var FORM_URL = 'https://docs.google.com/forms/d/e/1FAIpQLSefWK4uN8wqIE60MxPKrBj_Nco1ZjAX3rUOGlJ-s7Xw9_mYGQ/formResponse';
+  var F_NAME = 'entry.1494414517', F_FIRST = 'entry.1570537654', F_THIRD = 'entry.610201694';
+  // 成果牆讀取：試算表裡的 Apps Script（即時）
+  var WALL_URL = 'https://script.google.com/macros/s/AKfycbyGJOXa8WvNEA0qMl7xjk8Sgvs87jQnC06WPFAZIeBtUzegjdfxfCvqgWwBd9Q7BR_a/exec';
+
+  // ===== 手機本機儲存（只存在這支手機的這個瀏覽器，不會上傳）=====
+  var STORE = 'ywca-ai-20261216';
+  function load(){ try { return JSON.parse(localStorage.getItem(STORE)) || {}; } catch(e){ return {}; } }
+  function save(data){ try { localStorage.setItem(STORE, JSON.stringify(data)); } catch(e){} }
+  function wipe(){ try { localStorage.removeItem(STORE); } catch(e){} }
+
+  // 填寫格子：寬度跟著字數長
+  var meter = document.createElement('span');
+  meter.style.cssText = 'position:absolute;visibility:hidden;white-space:pre;font-size:16px;font-weight:700';
+  document.body.appendChild(meter);
+  function fit(inp){
+    if (inp.classList.contains('wrap')){
+      if (val(inp)) inp.classList.remove('empty');
+      return;
+    }
+    meter.textContent = inp.value || inp.placeholder;
+    inp.style.width = (meter.offsetWidth + 14) + 'px';
+    if (inp.value.trim()) inp.classList.remove('empty');
+  }
+  // 讀取格子內容（一般輸入框或可換行的文字格）
+  function val(el){ return (el.isContentEditable ? el.textContent : el.value).trim(); }
+  function setVal(el, v){ if (el.isContentEditable) el.textContent = v; else el.value = v; }
+  var stored = load();
+  document.querySelectorAll('.fill').forEach(function(inp){
+    if (inp.classList.contains('save') && stored[inp.dataset.key]) setVal(inp, stored[inp.dataset.key]);
+    if (inp.isContentEditable){
+      // 不允許按 Enter 換行；貼上時只保留純文字
+      inp.addEventListener('keydown', function(e){ if (e.key === 'Enter') e.preventDefault(); });
+      inp.addEventListener('paste', function(e){
+        e.preventDefault();
+        var t = (e.clipboardData || window.clipboardData).getData('text').replace(/\s*\n\s*/g, ' ');
+        document.execCommand('insertText', false, t);
+      });
+    }
+    inp.addEventListener('input', function(){
+      if (inp.isContentEditable && !inp.textContent) inp.innerHTML = '';
+      fit(inp);
+      if (inp.classList.contains('save')){ var d = load(); d[inp.dataset.key] = val(inp); save(d); }
+    });
+    fit(inp);
+  });
+
+  // 實作二組成的指令一
+  function lab2Text(){ return promptText(document.getElementById('p2')); }
+  function lab2Done(){
+    return Array.prototype.every.call(document.querySelectorAll('#p2 .fill'), function(i){ return val(i); });
+  }
+
+  // 實作三：帶入實作二的指令；實作二若改過就重新帶入，否則保留在實作三的修改
+  var area = document.getElementById('lab3text');
+  function grow(){ area.style.height = 'auto'; area.style.height = area.scrollHeight + 'px'; }
+  function refreshLab3(){
+    var done = lab2Done();
+    document.getElementById('need3').hidden = done;
+    document.getElementById('body3').hidden = !done;
+    if (!done) return;
+    var d = load(), base = lab2Text();
+    area.value = (d.lab3base === base && d.lab3text) ? d.lab3text : base;
+    grow();
+    document.getElementById('upFirst').textContent = base;
+  }
+  area.addEventListener('input', function(){
+    grow();
+    var d = load(); d.lab3text = area.value; d.lab3base = lab2Text(); save(d);
+  });
+
+  // 依網址 # 切換頁面，手機上一頁鍵也能用
+  function show(){
+    var id = (location.hash || '#home').slice(1);
+    if(!document.getElementById(id) || !document.getElementById(id).classList.contains('page')) id = 'home';
+    document.querySelectorAll('.page').forEach(function(p){ p.classList.toggle('active', p.id === id); });
+    if (id === 'lab3') refreshLab3();
+    if (id === 'wall') loadWall(); else stopWall();
+    document.querySelectorAll('#' + id + ' .fill').forEach(fit);
+    window.scrollTo(0,0);
+  }
+  window.addEventListener('hashchange', show);
+  // 「往下滑到上傳區」：只捲動，不換頁
+  document.querySelectorAll('.jump').forEach(function(a){
+    a.addEventListener('click', function(e){ e.preventDefault(); document.getElementById('upload').scrollIntoView({behavior:'smooth'}); });
+  });
+  show();
+
+  // 把指令（含填寫內容）轉成純文字
+  function promptText(box){
+    var out = '';
+    box.childNodes.forEach(function(n){
+      if (n.nodeType === 3) out += n.textContent;
+      else if (n.classList && n.classList.contains('fill')) out += val(n);
+      else if (n.classList && n.classList.contains('fill-area')) out += '\n' + n.value.trim() + '\n';
+      else out += n.textContent;
+    });
+    return out;
+  }
+
+  // 複製指令
+  document.querySelectorAll('.copy').forEach(function(btn){
+    btn.addEventListener('click', function(){
+      var box = document.getElementById(btn.dataset.target);
+      var warn = document.getElementById(btn.dataset.warn);
+      var empties = Array.prototype.filter.call(box.querySelectorAll('.fill, .fill-area'), function(i){ return !val(i); });
+      if (empties.length){
+        empties.forEach(function(i){ i.classList.add('empty'); });
+        warn.hidden = false; empties[0].focus();
+        return;
+      }
+      warn.hidden = true;
+      var text = promptText(box);
+      var ok = function(){ btn.textContent = '已複製 ✓'; btn.classList.add('done');
+        setTimeout(function(){ btn.textContent = '複製'; btn.classList.remove('done'); }, 2000); };
+      if (navigator.clipboard && window.isSecureContext) {
+        navigator.clipboard.writeText(text).then(ok, function(){ fallback(text); ok(); });
+      } else { fallback(text); ok(); }
+    });
+  });
+  function fallback(text){
+    var t = document.createElement('textarea');
+    t.value = text; t.setAttribute('readonly',''); t.style.position='fixed'; t.style.opacity='0';
+    document.body.appendChild(t); t.select(); t.setSelectionRange(0, 99999);
+    try { document.execCommand('copy'); } catch(e) {}
+    document.body.removeChild(t);
+  }
+
+  // 清除：刪掉這支手機上存的內容，並清空實作二、實作三
+  document.querySelectorAll('.clear').forEach(function(btn){
+    btn.addEventListener('click', function(){
+      if (!confirm('要清除你在實作二、實作三填的內容嗎？清除後無法復原。')) return;
+      wipe();
+      document.querySelectorAll('#p2 .fill').forEach(function(i){ setVal(i, ''); fit(i); });
+      area.value = '';
+      document.getElementById('upName').value = '';
+      document.getElementById('upThird').value = '';
+      document.getElementById('upSent').hidden = true;
+      refreshLab3();
+    });
+  });
+
+  // ===== 上傳 =====
+  var upName = document.getElementById('upName'), upThird = document.getElementById('upThird');
+  (function(){ var d = load(); if (d.upName) upName.value = d.upName; if (d.upThird) upThird.value = d.upThird; })();
+  [upName, upThird].forEach(function(el){
+    el.addEventListener('input', function(){
+      if (el.value.trim()) el.classList.remove('empty');
+      var d = load(); d[el.id] = el.value; save(d);
+    });
+  });
+  document.getElementById('upSend').addEventListener('click', function(){
+    var btn = this, warn = document.getElementById('warnUp'), sent = document.getElementById('upSent');
+    var name = upName.value.trim(), third = upThird.value.trim(), first = lab2Text();
+    var miss = [];
+    if (!name) miss.push(upName);
+    if (!third) miss.push(upThird);
+    if (miss.length){ miss.forEach(function(m){ m.classList.add('empty'); }); warn.hidden = false; miss[0].focus(); return; }
+    warn.hidden = true;
+    upName.classList.remove('empty'); upThird.classList.remove('empty');
+    btn.disabled = true; btn.textContent = '上傳中…';
+    var body = new URLSearchParams();
+    body.append(F_NAME, name); body.append(F_FIRST, first); body.append(F_THIRD, third);
+    // Google 表單不回覆網頁結果（no-cors），送得出去就視為完成
+    fetch(FORM_URL, { method:'POST', mode:'no-cors', body: body })
+      .then(function(){ sent.hidden = false; btn.textContent = '已上傳 ✓'; })
+      .catch(function(){ btn.textContent = '上傳'; alert('上傳失敗，請確認網路後再試一次'); })
+      .then(function(){ setTimeout(function(){ btn.disabled = false; btn.textContent = '上傳'; }, 4000); });
+  });
+
+  // ===== 成果牆 =====
+  function el(tag, cls, text){ var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
+  // 上傳時間：yyyy-mm-dd hh:mm（舊版 Apps Script 只給 hh:mm 時照原樣顯示）
+  function shortTime(ts){
+    var m = /(\d{4})[-\/](\d{1,2})[-\/](\d{1,2})\D+(\d{1,2}):(\d{2})/.exec(ts || '');
+    function p(n){ return ('0' + n).slice(-2); }
+    if (m) return m[1] + '-' + p(m[2]) + '-' + p(m[3]) + ' ' + p(m[4]) + ':' + m[5];
+    // Apps Script 有時直接送出日期全文，例如「Mon Dec 14 2026 14:55:20 GMT+0800 (台北標準時間)」
+    var MON = {Jan:1,Feb:2,Mar:3,Apr:4,May:5,Jun:6,Jul:7,Aug:8,Sep:9,Oct:10,Nov:11,Dec:12};
+    m = /([A-Z][a-z]{2}) (\d{1,2}) (\d{4}) (\d{1,2}):(\d{2})/.exec(ts || '');
+    if (m && MON[m[1]]) return m[3] + '-' + p(MON[m[1]]) + '-' + p(m[2]) + ' ' + p(m[4]) + ':' + m[5];
+    m = /(\d{1,2}):(\d{2})/.exec(ts || '');
+    return m ? p(m[1]) + ':' + m[2] : '';
+  }
+  var wallTimer = null;
+  // 成果牆：一次顯示一份，左右切換（依上傳先後排序，第 1 份是最早上傳的）
+  var wallRows = [], wallIdx = 0;
+  function rowKey(r){ return (r.time || '') + '|' + (r.name || '') + '|' + (r.third || '').slice(0, 30); }
+  function renderWall(){
+    var box = document.getElementById('cards'), nav = document.getElementById('wallNav');
+    box.textContent = '';
+    nav.hidden = false;
+    if (!wallRows.length){
+      // 還沒有人提交：左右箭頭維持顯示，但呈淺色不能按
+      document.getElementById('wallName').textContent = '';
+      document.getElementById('wallCount').textContent = '';
+      document.getElementById('wallPrev').disabled = true;
+      document.getElementById('wallNext').disabled = true;
+      box.appendChild(el('p', 'wall-msg', '還沒有人上傳，等等再來看看！'));
+      return;
+    }
+    var r = wallRows[wallIdx];
+    document.getElementById('wallName').textContent = r.name || '（未填暱稱）';
+    document.getElementById('wallCount').textContent = '第 ' + (wallIdx + 1) + ' / ' + wallRows.length + ' 份';
+    document.getElementById('wallPrev').disabled = wallIdx === 0;
+    document.getElementById('wallNext').disabled = wallIdx === wallRows.length - 1;
+    var c = el('div', 'card'), h = el('div', 'card-head');
+    h.appendChild(el('span', 'card-time', '上傳時間 ' + shortTime(r.time)));
+    c.appendChild(h);
+    c.appendChild(el('span', 'card-label before', '優化前｜第一個指令'));
+    c.appendChild(el('div', 'card-text before', r.first || ''));
+    c.appendChild(el('hr', 'card-sep'));
+    c.appendChild(el('span', 'card-label after', '優化後｜第三個指令'));
+    c.appendChild(el('div', 'card-text', r.third || ''));
+    box.appendChild(c);
+  }
+  function goWall(step){
+    var n = wallIdx + step;
+    if (n < 0 || n >= wallRows.length) return;
+    wallIdx = n; renderWall(); window.scrollTo(0, 0);
+  }
+  document.getElementById('wallPrev').addEventListener('click', function(){ goWall(-1); });
+  document.getElementById('wallNext').addEventListener('click', function(){ goWall(1); });
+  // 投影時可用鍵盤左右鍵切換
+  document.addEventListener('keydown', function(e){
+    if (!document.getElementById('wall').classList.contains('active')) return;
+    if (e.key === 'ArrowLeft') goWall(-1);
+    if (e.key === 'ArrowRight') goWall(1);
+  });
+  function loadWall(){
+    var info = document.getElementById('wallInfo');
+    info.textContent = '讀取中…';
+    fetch(WALL_URL + '?t=' + Date.now(), { cache:'no-store' })
+      .then(function(r){ if (!r.ok) throw 0; return r.json(); })
+      .then(function(data){
+        var cur = wallRows[wallIdx] ? rowKey(wallRows[wallIdx]) : null;
+        wallRows = ((data && data.rows) || []).slice().reverse();
+        // 自動更新時停在原本看的那一份
+        var keep = -1;
+        if (cur) wallRows.forEach(function(r, i){ if (rowKey(r) === cur) keep = i; });
+        wallIdx = keep >= 0 ? keep : Math.min(wallIdx, Math.max(wallRows.length - 1, 0));
+        renderWall();
+        info.textContent = '共 ' + wallRows.length + ' 份｜更新於 今日 ' + new Date().toTimeString().slice(0,5) + '（每 15 秒自動更新）';
+      })
+      .catch(function(){ info.textContent = '讀取失敗，請確認網路後按「重新整理」'; });
+    stopWall();
+    wallTimer = setTimeout(loadWall, 15000);
+  }
+  function stopWall(){ if (wallTimer){ clearTimeout(wallTimer); wallTimer = null; } }
+  document.getElementById('wallRefresh').addEventListener('click', loadWall);
+</script>
+
+<script>
+  // ===== 實作四｜數據思維：40 個指令（8 種職場 × 5 個情境），資料來源：7｜實作四數據思維指令/指令範本_台北女青_練習版.md =====
+  var LAB4 = [{"n":1,"t":"縮短會議時間、提高會後執行率","f":"行政總務","l":[["請從數據思維的角度出發，幫我分析可以如何達成以下目標：",0],["我負責公司的行政工作，公司每週固定開 6 場會議，平均每場 90 分鐘，會後待辦事項的完成率只有 50%，希望三個月內把平均會議時間縮短到 60 分鐘、待辦完成率提升到 80%，但不減少必要的跨部門溝通。",1],["請幫我把這個目標拆成可以量化的指標，列出需要蒐集的資料、可以觀察的指標、判斷方法與可採取的行動。",0],["請用表格整理，資訊不足的地方請列為待確認問題，不要自行捏造資料。",0]]},{"n":2,"t":"控制辦公耗材支出、避免臨時缺貨","f":"行政總務","l":[["請從數據思維的角度出發，幫我分析可以如何達成以下目標：",0],["公司每月辦公耗材支出平均 25,000 元，而且影印紙、碳粉常常臨時缺貨要急著叫貨，希望半年內把每月支出降到 20,000 元，急購次數從每月 3 次降到 0 次。",1],["請幫我把這個目標拆成可以量化的指標，列出需要蒐集的資料、可以觀察的指標、判斷方法與可採取的行動。",0],["請用表格整理，資訊不足的地方請列為待確認問題，不要自行捏造資料。",0]]},{"n":3,"t":"找出請款流程卡住的關卡","f":"行政總務","l":[["請從數據思維的角度出發，幫我分析可以如何達成以下目標：",0],["同仁送出請款單到實際撥款，平均要 12 個工作天，而且退件率有 20%，希望縮短到 7 個工作天、退件率降到 5%，但不能放寬財務的審核規定。",1],["請不要只看總天數，而是把流程拆成每一個關卡，找出停留最久、最常被退件的環節。",1],["請用表格整理，資訊不足的地方請列為待確認問題，不要自行捏造資料。",0]]},{"n":4,"t":"減少設備報修、加快修好的速度","f":"行政總務","l":[["請從數據思維的角度出發，幫我分析可以如何達成以下目標：",0],["辦公室的冷氣、印表機、網路等設備，每月報修約 30 件，平均要 4 天才修好，希望半年內把報修件數降到每月 15 件，並在 2 天內修好。",1],["請幫我把這個目標拆成可以量化的指標，列出需要蒐集的資料、可以觀察的指標、判斷方法與可採取的行動。",0],["請用表格整理，資訊不足的地方請列為待確認問題，不要自行捏造資料。",0]]},{"n":5,"t":"提高員工活動的報名率與滿意度","f":"行政總務","l":[["請從數據思維的角度出發，幫我分析可以如何達成以下目標：",0],["公司每年辦員工旅遊與尾牙，過去報名率只有 60%，活動後滿意度 3.5 分（滿分 5 分），希望今年報名率提升到 80%、滿意度提升到 4.2 分，但每人預算維持 3,000 元。",1],["請幫我把這個目標拆成可以量化的指標，列出需要蒐集的資料、可以觀察的指標、判斷方法與可採取的行動。",0],["請用表格整理，資訊不足的地方請列為待確認問題，不要自行捏造資料。",0]]},{"n":6,"t":"縮短職缺補人的時間","f":"人資","l":[["請從數據思維的角度出發，幫我分析可以如何達成以下目標：",0],["我負責公司的招募，業務職缺平均要 60 天才補到人，每開一個職缺大約收到 80 份履歷，但只有 5 人進到面試，希望把補人時間縮短到 30 天，但不降低錄取標準。",1],["請把招募拆成職缺曝光、投遞履歷、篩選、面試、錄取到報到的每個步驟，找出人數流失最多的環節。",1],["請用表格整理，資訊不足的地方請列為待確認問題，不要自行捏造資料。",0]]},{"n":7,"t":"降低新人三個月內離職","f":"人資","l":[["請從數據思維的角度出發，幫我分析可以如何達成以下目標：",0],["公司新進人員到職三個月內的離職率是 30%，希望一年內降到 15%。",1],["請幫我把這個目標拆成可以量化的指標，列出需要蒐集的資料、可以觀察的指標、判斷方法與可採取的行動。",0],["請用表格整理，資訊不足的地方請列為待確認問題，不要在沒有資料的情況下直接判定離職原因。",0]]},{"n":8,"t":"看出教育訓練有沒有用在工作上","f":"人資","l":[["請從數據思維的角度出發，幫我分析可以如何達成以下目標：",0],["公司每年辦 12 場內部訓練，平均出席率 65%，課後滿意度 4.0 分，但主管反映學完沒有用在工作上，希望明年出席率提升到 85%，並且能看出訓練後的工作表現有改變。",1],["請不要只看滿意度問卷，而是規劃可以觀察「學完之後有沒有用在工作上」的指標。",1],["請用表格整理，資訊不足的地方請列為待確認問題，不要自行捏造資料。",0]]},{"n":9,"t":"降低加班時數、但產出不下降","f":"人資","l":[["請從數據思維的角度出發，幫我分析可以如何達成以下目標：",0],["我們部門平均每人每月加班 25 小時，希望半年內降到 12 小時，同時部門的工作產出不能下降。",1],["請幫我把這個目標拆成可以量化的指標，列出需要蒐集的資料、可以觀察的指標、判斷方法與可採取的行動。",0],["請用表格整理，資訊不足的地方請列為待確認問題，不要在沒有資料的情況下直接判定是誰效率不好。",0]]},{"n":10,"t":"從離職面談紀錄找出降低離職率的方向","f":"人資","l":[["請從數據思維的角度出發，幫我分析可以如何達成以下目標：",0],["公司去年的年離職率是 22%，希望明年降到 15%，手上有過去兩年約 60 份離職面談紀錄。",1],["請先幫我規劃可以把離職面談紀錄轉成哪些分類（例如薪資、主管、工作內容、通勤、家庭因素），再列出每個分類可以統計的指標，例如出現次數與占比。",1],["請用表格整理，資訊不足的地方請列為待確認問題，不要自行捏造資料。",0]]},{"n":11,"t":"把業績目標拆成可以努力的因素","f":"業務","l":[["請從數據思維的角度出發，幫我分析可以如何達成以下目標：",0],["我是業務，個人每月業績平均 40 萬元，希望半年內提升到 60 萬元，但不想只靠降價。",1],["請把業績拆成客戶數、成交率、平均客單價、回購次數等因素，分析哪一個因素最有機會改善。",1],["請用表格整理，資訊不足的地方請列為待確認問題，不要自行捏造資料。",0]]},{"n":12,"t":"提高潛在客戶的成交率","f":"業務","l":[["請從數據思維的角度出發，幫我分析可以如何達成以下目標：",0],["我每月接觸約 100 位潛在客戶，最後成交 8 位，成交率 8%，希望三個月內把成交率提升到 15%。",1],["請幫我把這個目標拆成可以量化的指標，列出需要蒐集的資料、可以觀察的指標、判斷方法與可採取的行動。",0],["請用表格整理，資訊不足的地方請列為待確認問題，不要自行捏造資料。",0]]},{"n":13,"t":"讓老客戶願意再回來買","f":"業務","l":[["請從數據思維的角度出發，幫我分析可以如何達成以下目標：",0],["我手上有 200 位既有客戶，過去一年有再次購買的只有 35%，希望明年提升到 55%。",1],["請幫我把這個目標拆成可以量化的指標，列出需要蒐集的資料、可以觀察的指標、判斷方法與可採取的行動。",0],["請用表格整理，資訊不足的地方請列為待確認問題，不要自行捏造資料。",0]]},{"n":14,"t":"在工時不變下提高有效拜訪","f":"業務","l":[["請從數據思維的角度出發，幫我分析可以如何達成以下目標：",0],["我每週大約花 20 小時在外拜訪客戶，其中 8 小時花在交通上，每週約拜訪 10 位客戶，希望在不增加工時的情況下提升到 15 位，並讓「有效拜訪」的比例從 30% 提升到 50%。",1],["請幫我把這個目標拆成可以量化的指標，列出需要蒐集的資料、可以觀察的指標、判斷方法與可採取的行動。",0],["請用表格整理，資訊不足的地方請列為待確認問題，不要自行捏造資料。",0]]},{"n":15,"t":"提高報價成交、減少折扣","f":"業務","l":[["請從數據思維的角度出發，幫我分析可以如何達成以下目標：",0],["我每月送出約 30 份報價單，成交 6 份，平均折扣 15%，希望成交提升到每月 10 份，同時把平均折扣降到 10%。",1],["請幫我把這個目標拆成可以量化的指標，列出需要蒐集的資料、可以觀察的指標、判斷方法與可採取的行動。",0],["請用表格整理，資訊不足的地方請列為待確認問題，不要自行捏造資料。",0]]},{"n":16,"t":"不下廣告也能提高社群觸及","f":"行銷社群","l":[["請從數據思維的角度出發，幫我分析可以如何達成以下目標：",0],["我負責官方 Instagram，目前追蹤人數 3,000 人，平均每篇貼文觸及 800 人、互動率 2%，希望三個月內把觸及提升到 1,500 人、互動率提升到 4%，但不花錢下廣告。",1],["請幫我把這個目標拆成可以量化的指標，列出需要蒐集的資料、可以觀察的指標、判斷方法與可採取的行動。",0],["請用表格整理，資訊不足的地方請列為待確認問題，不要自行捏造資料。",0]]},{"n":17,"t":"讓 LINE 推播帶來更多訂單","f":"行銷社群","l":[["請從數據思維的角度出發，幫我分析可以如何達成以下目標：",0],["我們的 LINE 官方帳號有 5,000 位好友，每次推播大約 150 人點擊、成交 10 筆，希望提升到每次成交 30 筆，但每月推播不超過 4 次。",1],["請不要只分析點擊數，而是找出從收到訊息、點開、進到購買頁到完成購買的關鍵步驟。",1],["請用表格整理，資訊不足的地方請列為待確認問題，不要自行捏造資料。",0]]},{"n":18,"t":"提高免費講座的報名與出席","f":"行銷社群","l":[["請從數據思維的角度出發，幫我分析可以如何達成以下目標：",0],["我們每月辦一場免費講座，宣傳後大約 60 人報名，實際出席只有 35 人，希望提升到 100 人報名、出席率 75%。",1],["請幫我把這個目標拆成可以量化的指標，列出需要蒐集的資料、可以觀察的指標、判斷方法與可採取的行動。",0],["請用表格整理，資訊不足的地方請列為待確認問題，不要自行捏造資料。",0]]},{"n":19,"t":"提升 Google 地圖評價","f":"行銷社群","l":[["請從數據思維的角度出發，幫我分析可以如何達成以下目標：",0],["我們店在 Google 地圖目前 4.1 顆星、120 則評論，希望一年內提升到 4.5 顆星、300 則評論，而且不用送贈品換好評的方式。",1],["請先幫我規劃可以把評論文字轉成哪些分類（例如服務態度、價格、環境、等待時間），再列出每個分類可以統計的指標，例如出現次數與占比。",1],["請用表格整理，資訊不足的地方請列為待確認問題，不要自行捏造資料。",0]]},{"n":20,"t":"同樣預算帶來更多新客戶","f":"行銷社群","l":[["請從數據思維的角度出發，幫我分析可以如何達成以下目標：",0],["我們每月行銷預算 5 萬元，分散在臉書廣告、網紅合作、實體傳單三個管道，但不知道哪個有效，希望在預算不變的情況下，把每月新客戶從 50 位增加到 80 位。",1],["請先幫我規劃如何追蹤每位新客戶是從哪個管道來的，再比較各管道每取得一位新客戶要花多少錢。",1],["請用表格整理，資訊不足的地方請列為待確認問題，不要自行捏造資料。",0]]},{"n":21,"t":"不靠降價提高門市營業額","f":"門市與餐飲服務","l":[["請從數據思維的角度出發，幫我分析可以如何達成以下目標：",0],["我在門市工作，店裡平均每天來客 120 人、客單價 250 元，希望把日營業額從 30,000 元提升到 40,000 元，但不想只靠降價促銷。",1],["請把營業額拆成來客數與客單價，再分別往下拆成可以觀察的指標。",1],["請用表格整理，資訊不足的地方請列為待確認問題，不要自行捏造資料。",0]]},{"n":22,"t":"尖峰不讓客人久等、人事成本不增加","f":"門市與餐飲服務","l":[["請從數據思維的角度出發，幫我分析可以如何達成以下目標：",0],["門市有 6 位員工，尖峰時段顧客平均要等 12 分鐘，離峰時段員工又常常閒著，希望把尖峰等待時間降到 5 分鐘，而且每月人事成本不增加。",1],["請幫我把這個目標拆成可以量化的指標，列出需要蒐集的資料、可以觀察的指標、判斷方法與可採取的行動。",0],["請用表格整理，資訊不足的地方請列為待確認問題，不要自行捏造資料。",0]]},{"n":23,"t":"減少報廢、又不讓熱門品項缺貨","f":"門市與餐飲服務","l":[["請從數據思維的角度出發，幫我分析可以如何達成以下目標：",0],["店裡每月食材與商品的報廢金額大約 18,000 元，希望降到 8,000 元，同時熱門品項不能缺貨。",1],["請幫我把這個目標拆成可以量化的指標，列出需要蒐集的資料、可以觀察的指標、判斷方法與可採取的行動。",0],["請用表格整理，資訊不足的地方請列為待確認問題，不要自行捏造資料。",0]]},{"n":24,"t":"讓會員回來消費","f":"門市與餐飲服務","l":[["請從數據思維的角度出發，幫我分析可以如何達成以下目標：",0],["店裡有 1,500 位會員，過去三個月有回來消費的只有 25%，希望半年內提升到 40%。",1],["請幫我把這個目標拆成可以量化的指標，列出需要蒐集的資料、可以觀察的指標、判斷方法與可採取的行動。",0],["請用表格整理，資訊不足的地方請列為待確認問題，不要自行捏造資料。",0]]},{"n":25,"t":"減少顧客客訴","f":"門市與餐飲服務","l":[["請從數據思維的角度出發，幫我分析可以如何達成以下目標：",0],["門市每月大約有 15 件顧客客訴，希望三個月內降到 5 件以下。",1],["請不要只算客訴件數，而是先規劃客訴的分類方式（例如商品問題、服務態度、等待時間、環境衛生），再找出最常發生、影響最大的類型。",1],["請用表格整理，資訊不足的地方請列為待確認問題，不要在沒有資料的情況下直接判定是哪位員工的問題。",0]]},{"n":26,"t":"加快線上客服的回覆速度","f":"客服","l":[["請從數據思維的角度出發，幫我分析可以如何達成以下目標：",0],["我們的線上客服（LINE 與官網訊息）平均首次回覆時間是 4 小時，希望縮短到 1 小時內，但客服人力不增加。",1],["請幫我把這個目標拆成可以量化的指標，列出需要蒐集的資料、可以觀察的指標、判斷方法與可採取的行動。",0],["請用表格整理，資訊不足的地方請列為待確認問題，不要自行捏造資料。",0]]},{"n":27,"t":"讓顧客問題一次就解決","f":"客服","l":[["請從數據思維的角度出發，幫我分析可以如何達成以下目標：",0],["目前顧客的問題一次就解決的比例是 60%，很多人會重複來詢問同一件事，希望半年內提升到 80%。",1],["請不要只看處理件數，而是找出哪些問題類型最常讓顧客重複來詢問，以及重複詢問的原因。",1],["請用表格整理，資訊不足的地方請列為待確認問題，不要自行捏造資料。",0]]},{"n":28,"t":"用常見問題頁減少重複詢問","f":"客服","l":[["請從數據思維的角度出發，幫我分析可以如何達成以下目標：",0],["客服每月大約接到 1,200 件詢問，其中約一半是重複的問題，希望透過整理常見問題（FAQ）頁面與自動回覆，讓每月詢問量降到 800 件。",1],["請幫我把這個目標拆成可以量化的指標，列出需要蒐集的資料、可以觀察的指標、判斷方法與可採取的行動。",0],["請用表格整理，資訊不足的地方請列為待確認問題，不要自行捏造資料。",0]]},{"n":29,"t":"縮短客訴結案時間","f":"客服","l":[["請從數據思維的角度出發，幫我分析可以如何達成以下目標：",0],["客訴案件從受理到結案平均要 7 天，希望縮短到 3 天，但不能降低處理品質。",1],["請把處理流程拆成受理、調查、跨部門確認、回覆顧客、結案每個階段，找出最花時間的環節。",1],["請用表格整理，資訊不足的地方請列為待確認問題，不要自行捏造資料。",0]]},{"n":30,"t":"縮短客服新人上手的時間","f":"客服","l":[["請從數據思維的角度出發，幫我分析可以如何達成以下目標：",0],["新進客服人員目前需要 2 個月才能獨立接線，希望縮短到 1 個月，而且新人的回覆錯誤率不能上升。",1],["請幫我把這個目標拆成可以量化的指標，列出需要蒐集的資料、可以觀察的指標、判斷方法與可採取的行動。",0],["請用表格整理，資訊不足的地方請列為待確認問題，不要自行捏造資料。",0]]},{"n":31,"t":"縮短每月關帳的時間","f":"財務會計","l":[["請從數據思維的角度出發，幫我分析可以如何達成以下目標：",0],["我在會計部門，每月關帳要花 10 個工作天，希望半年內縮短到 6 個工作天，而且不增加人力。",1],["請把關帳拆成每一項工作與等待其他部門資料的時間，找出最花時間、最常延誤的環節。",1],["請用表格整理，資訊不足的地方請列為待確認問題，不要自行捏造資料。",0]]},{"n":32,"t":"加快收款、減少逾期帳款","f":"財務會計","l":[["請從數據思維的角度出發，幫我分析可以如何達成以下目標：",0],["公司平均收款天數是 75 天，逾期超過 90 天的帳款占應收帳款的 15%，希望一年內把平均收款天數降到 60 天、逾期帳款占比降到 5%。",1],["請幫我把這個目標拆成可以量化的指標，列出需要蒐集的資料、可以觀察的指標、判斷方法與可採取的行動。",0],["請用表格整理，資訊不足的地方請列為待確認問題，不要在沒有資料的情況下直接判定哪些客戶信用不好。",0]]},{"n":33,"t":"讓部門費用不再超支","f":"財務會計","l":[["請從數據思維的角度出發，幫我分析可以如何達成以下目標：",0],["各部門的費用每年平均超出預算 12%，希望明年控制在預算的正負 3% 以內，但不影響各部門的正常運作。",1],["請幫我把這個目標拆成可以量化的指標，列出需要蒐集的資料、可以觀察的指標、判斷方法與可採取的行動。",0],["請用表格整理，資訊不足的地方請列為待確認問題，不要自行捏造資料。",0]]},{"n":34,"t":"讓公司的現金能撐更久","f":"財務會計","l":[["請從數據思維的角度出發，幫我分析可以如何達成以下目標：",0],["我們是一家小公司，每月固定支出大約 80 萬元，帳上現金只夠撐 2 個月，希望一年內提高到能撐 6 個月。",1],["請幫我把這個目標拆成可以量化的指標，列出需要蒐集的資料、可以觀察的指標、判斷方法與可採取的行動。",0],["請用表格整理，資訊不足的地方請列為待確認問題，不要自行捏造資料。",0]]},{"n":35,"t":"把財務報表濃縮成主管看得懂的一頁","f":"財務會計","l":[["請從數據思維的角度出發，幫我分析可以如何達成以下目標：",0],["我每月要做 15 頁的財務報表給主管，但主管說看不出重點，希望縮成 1 頁重點指標，讓主管 5 分鐘內就能看懂公司狀況。",1],["請先從主管最常要做的決定反推，挑出 5～8 個最關鍵的指標，並說明每個指標要和什麼比較（例如上個月、去年同期、預算）。",1],["請用表格整理，資訊不足的地方請列為待確認問題，不要自行捏造資料。",0]]},{"n":36,"t":"增加定期捐款人、降低流失","f":"非營利與社福","l":[["請從數據思維的角度出發，幫我分析可以如何達成以下目標：",0],["我在非營利組織負責募款，目前每月定期定額捐款人有 300 位，平均每人捐 500 元，一年大約流失 25%，希望明年捐款人增加到 400 位、流失率降到 15%。",1],["請幫我把這個目標拆成可以量化的指標，列出需要蒐集的資料、可以觀察的指標、判斷方法與可採取的行動。",0],["請用表格整理，資訊不足的地方請列為待確認問題，不要自行捏造資料。",0]]},{"n":37,"t":"讓登記的志工真的來服務","f":"非營利與社福","l":[["請從數據思維的角度出發，幫我分析可以如何達成以下目標：",0],["我們登記在案的志工有 150 人，但每月實際出勤的只有 40 人，希望半年內提升到 70 人。",1],["請幫我把這個目標拆成可以量化的指標，列出需要蒐集的資料、可以觀察的指標、判斷方法與可採取的行動。",0],["請用表格整理，資訊不足的地方請列為待確認問題，不要自行捏造資料。",0]]},{"n":38,"t":"追蹤培力課程的實際成效","f":"非營利與社福","l":[["請從數據思維的角度出發，幫我分析可以如何達成以下目標：",0],["我們開辦婦女就業培力課程，每期 30 人，結訓率 70%，結訓半年後的就業率 40%，希望下一年度提升到結訓率 85%、就業率 60%。",1],["請不要只統計上課人數，而是規劃追蹤學員從報名、上課、結訓到就業每個階段的指標。",1],["請用表格整理，資訊不足的地方請列為待確認問題，不要自行捏造資料。",0]]},{"n":39,"t":"讓計畫成果報告呈現服務對象的改變","f":"非營利與社福","l":[["請從數據思維的角度出發，幫我分析可以如何達成以下目標：",0],["我們每年申請政府與企業的補助計畫，過去成果報告只寫辦了幾場活動、多少人參加，補助申請通過率約 50%，希望下一期的成果報告能具體呈現服務對象的改變，把通過率提升到 80%。",1],["請幫我區分「做了多少事」的指標和「帶來什麼改變」的指標，並各舉出可以實際蒐集的例子。",1],["請用表格整理，資訊不足的地方請列為待確認問題，不要自行捏造資料。",0]]},{"n":40,"t":"提高社區活動的參與人數與固定參加者","f":"非營利與社福","l":[["請從數據思維的角度出發，幫我分析可以如何達成以下目標：",0],["我們的社區據點每週辦長者活動，平均每次 20 人參加，其中固定每週都來的只有 8 人，希望半年內提升到每次 35 人、固定參加者 20 人。",1],["請幫我把這個目標拆成可以量化的指標，列出需要蒐集的資料、可以觀察的指標、判斷方法與可採取的行動。",0],["請用表格整理，資訊不足的地方請列為待確認問題，不要自行捏造資料。",0]]}];
+  (function(){
+    var fieldsBox = document.getElementById('fields4'), scenesBox = document.getElementById('scenes4');
+    var fields = [];
+    LAB4.forEach(function(it){ if (fields.indexOf(it.f) < 0) fields.push(it.f); });
+    function mk(tag, cls, text){ var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
+    function render(field){
+      fieldsBox.querySelectorAll('.field-btn').forEach(function(b){
+        var on = b.dataset.f === field; b.classList.toggle('on', on); b.setAttribute('aria-selected', on);
+      });
+      scenesBox.textContent = '';
+      scenesBox.appendChild(mk('div', 'scenes-title', field + '｜選一個情境'));
+      LAB4.filter(function(it){ return it.f === field; }).forEach(function(it){
+        var d = mk('details', 'scene'), sm = mk('summary');
+        sm.appendChild(mk('span', 'no', '指令 ' + it.n));
+        sm.appendChild(mk('span', 'tt', it.t));
+        sm.appendChild(mk('span', 'chev', '›'));
+        d.appendChild(sm);
+        var box = mk('div', 'prompt-box'), head = mk('div', 'prompt-head');
+        head.appendChild(mk('span', null, '指令'));
+        var btn = mk('button', 'copy', '複製'); btn.type = 'button';
+        head.appendChild(btn); box.appendChild(head);
+        var p = mk('div', 'prompt');
+        it.l.forEach(function(ln, i){
+          if (i) p.appendChild(document.createTextNode('\n'));
+          if (ln[1]) p.appendChild(mk('span', 'red', ln[0])); else p.appendChild(document.createTextNode(ln[0]));
+        });
+        box.appendChild(p); d.appendChild(box);
+        btn.addEventListener('click', function(){
+          var text = it.l.map(function(ln){ return ln[0]; }).join('\n');
+          var ok = function(){ btn.textContent = '已複製 ✓'; btn.classList.add('done');
+            setTimeout(function(){ btn.textContent = '複製'; btn.classList.remove('done'); }, 2000); };
+          if (navigator.clipboard && window.isSecureContext) {
+            navigator.clipboard.writeText(text).then(ok, function(){ fallback(text); ok(); });
+          } else { fallback(text); ok(); }
+        });
+        scenesBox.appendChild(d);
+      });
+    }
+    fields.forEach(function(f){
+      var b = mk('button', 'field-btn', f); b.type = 'button'; b.dataset.f = f; b.setAttribute('role', 'tab');
+      b.addEventListener('click', function(){ render(f); });
+      fieldsBox.appendChild(b);
+    });
+    render(fields[0]);
+  })();
+</script>
+</body>
+</html>
