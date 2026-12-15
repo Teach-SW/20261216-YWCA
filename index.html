@@ -251,9 +251,12 @@
   .scene .prompt-box{border:0;border-top:1.5px solid #d7e6e4;border-radius:0}
   .prompt .red{color:#c0392b}
 
-  /* 首頁：成果牆入口用淺鵝黃底，和實作區隔 */
-  .lab-btn.wall-btn{background:#fff7dc;border-color:#efdc9e}
-  .lab-btn.wall-btn .arrow{color:#b8902a}
+  /* 首頁：成果牆、補充入口用淺灰底，和實作區隔 */
+  .lab-btn.wall-btn{background:#f2f2f2;border-color:#d9d9d9}
+  .lab-btn.wall-btn .arrow{color:#8a8a8a}
+  /* 首頁：課後回饋按鈕，深藍底白字，和實作區隔 */
+  .lab-btn.feedback-btn{background:var(--navy);border-color:var(--navy);color:#fff;margin-top:22px}
+  .lab-btn.feedback-btn .arrow{color:#fff}
   /* 實作頁：實作編號與名稱放同一行 */
   .lab-title{display:flex;align-items:center;flex-wrap:wrap;gap:6px 10px;margin-bottom:14px}
   .lab-title .tag{margin:0;flex:0 0 auto}
@@ -341,6 +344,10 @@
     </a>
     <a class="lab-btn" href="#lab5">
       <span>實作五｜AI 整理會議紀錄</span>
+      <span class="arrow">›</span>
+    </a>
+    <a class="lab-btn feedback-btn" href="https://teach-sw.github.io/class-feedback/" target="_blank" rel="noopener">
+      <span>課後回饋</span>
       <span class="arrow">›</span>
     </a>
   </div>
@@ -512,7 +519,7 @@ AI 指令範例</div>
 
     <div class="block">
       <div class="block-title"><span class="block-no">2</span>逐字稿</div>
-      <p class="block-desc">按「複製」複製逐字稿，在筆記本點「<b>新增來源</b>」→「<b>複製的文字</b>」，貼上逐字稿</p>
+      <p class="block-desc">按「複製」複製逐字稿<br>在筆記本點「<b>新增來源</b>」→「<b>複製的文字</b>」<br>貼上逐字稿</p>
       <div class="prompt-box">
         <div class="prompt-head">
           <span>會議逐字稿</span>
